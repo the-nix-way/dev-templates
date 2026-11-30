@@ -1,12 +1,23 @@
 {
   description = "Ready-made templates for easily creating flake-driven environments";
 
-  inputs.nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
+  inputs = {
+    nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
+
+    # Inputs supplied to the templates when running checks
+    templates-nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
+    templates-fenix = {
+      url = "https://flakehub.com/f/nix-community/fenix/0.1";
+      inputs.nixpkgs.follows = "templates-nixpkgs";
+    };
+  };
 
   outputs =
     inputs:
 
     let
+      inherit (inputs.nixpkgs) lib;
+
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -22,59 +33,90 @@
             pkgs = import inputs.nixpkgs { inherit system; };
           }
         );
+
+      # Every top-level directory with a flake.nix is a template
+      templateDirs = builtins.attrNames (
+        lib.filterAttrs (
+          name: type: type == "directory" && builtins.pathExists (./. + "/${name}/flake.nix")
+        ) (builtins.readDir ./.)
+      );
+
+      # Template flakes have no lock files, so evaluate their outputs with inputs pinned by this
+      # flake's lock file instead of resolving them
+      loadTemplate =
+        dir:
+        let
+          flake = import (./. + "/${dir}/flake.nix");
+          templateInputs = builtins.mapAttrs (name: _: inputs."templates-${name}") (flake.inputs or { });
+          self = flake.outputs (templateInputs // { inherit self; }) // {
+            outPath = ./. + "/${dir}";
+          };
+        in
+        self;
     in
     {
       devShells = forEachSupportedSystem (
         { pkgs, system }:
         {
-          default =
-            let
-              getSystem = "SYSTEM=$(nix eval --impure --raw --expr 'builtins.currentSystem')";
-              forEachDir = exec: ''
-                for dir in */; do
-                  (
-                    cd "''${dir}"
-
-                    ${exec}
-                  )
-                done
-              '';
-
-              script =
-                name: runtimeInputs: text:
-                pkgs.writeShellApplication {
-                  inherit name runtimeInputs text;
-                  bashOptions = [
-                    "errexit"
-                    "pipefail"
-                  ];
-                };
-            in
-            pkgs.mkShellNoCC {
-              packages = [
-                (script "build" [ ] ''
-                  ${getSystem}
-
-                  ${forEachDir ''
-                    echo "building ''${dir}"
-                    nix build ".#devShells.''${SYSTEM}.default"
-                  ''}
-                '')
-                (script "check" [ ] (forEachDir ''
-                  echo "checking ''${dir}"
-                  nix flake check --all-systems --no-build
-                  nix develop --command which treefmt
-                ''))
-                (script "format" [ ] ''
+          default = pkgs.mkShellNoCC {
+            packages = [
+              (pkgs.writeShellApplication {
+                name = "format";
+                text = ''
                   git ls-files '*.nix' | xargs nix fmt
-                '')
-                (script "check-formatting" [ ] ''
-                  git ls-files '*.nix' | xargs nix fmt -- --ci
-                '')
-                inputs.self.formatter.${system}
-              ];
-            };
+                '';
+              })
+              inputs.self.formatter.${system}
+            ];
+          };
         }
+      );
+
+      checks = forEachSupportedSystem (
+        { pkgs, system }:
+        {
+          formatting =
+            pkgs.runCommand "check-formatting"
+              {
+                nativeBuildInputs = [ inputs.self.formatter.${system} ];
+                src = lib.fileset.toSource {
+                  root = ./.;
+                  fileset = lib.fileset.fileFilter (file: file.hasExt "nix") ./.;
+                };
+              }
+              ''
+                cp -r --no-preserve=mode "$src" src
+                treefmt --ci --tree-root src --walk filesystem
+                touch "$out"
+              '';
+        }
+        // lib.listToAttrs (
+          map (
+            dir:
+            let
+              template = loadTemplate dir;
+              shell = template.devShells.${system}.default;
+
+              # Every derivation the template outputs for this system, so that evaluation errors
+              # anywhere in the template fail the check
+              outputs =
+                lib.attrValues template.devShells.${system}
+                ++ lib.optional (template ? formatter) template.formatter.${system};
+            in
+            lib.nameValuePair "template-${dir}" (
+              builtins.deepSeq (map (drv: drv.drvPath) outputs) (
+                pkgs.runCommand "check-template-${dir}" { } ''
+                  export PATH="${lib.makeBinPath (shell.nativeBuildInputs ++ shell.buildInputs)}:$PATH"
+                  if ! command -v treefmt > /dev/null; then
+                    echo "the ${dir} dev shell doesn't provide treefmt"
+                    exit 1
+                  fi
+                  echo ${shell} > "$out"
+                ''
+              )
+            )
+          ) templateDirs
+        )
       );
 
       formatter = forEachSupportedSystem ({ pkgs, ... }: pkgs.nixfmt-tree);
