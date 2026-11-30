@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -71,7 +71,7 @@
                 (script "check-formatting" [ ] ''
                   git ls-files '*.nix' | xargs nix fmt -- --ci
                 '')
-                self.formatter.${system}
+                inputs.self.formatter.${system}
               ];
             };
         }
@@ -82,7 +82,7 @@
       packages = forEachSupportedSystem (
         { pkgs, system }:
         {
-          default = self.packages.${system}.dvt;
+          default = inputs.self.packages.${system}.dvt;
 
           dvt = pkgs.writeShellApplication {
             name = "dvt";
@@ -113,7 +113,7 @@
 
       {
         templates = {
-          default = self.templates.empty;
+          default = inputs.self.templates.empty;
 
           bun = {
             path = ./bun;
@@ -341,8 +341,8 @@
           };
 
           # Aliases
-          c = self.templates.c-cpp;
-          cpp = self.templates.c-cpp;
+          c = inputs.self.templates.c-cpp;
+          cpp = inputs.self.templates.c-cpp;
         };
       };
 }

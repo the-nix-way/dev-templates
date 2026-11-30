@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       inherit (inputs.nixpkgs) lib;
@@ -77,7 +77,7 @@
                 # probably needed for your Phoenix assets
                 nodejs_latest
 
-                self.formatter.${system}
+                inputs.self.formatter.${system}
               ]
               ++
                 # Linux only

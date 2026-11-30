@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -30,7 +30,7 @@
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
               lean4
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
           };
         }

@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -42,7 +42,7 @@
                 platformio
                 vcpkg
                 vcpkg-tool
-                self.formatter.${system}
+                inputs.self.formatter.${system}
               ]
               ++ pkgs.lib.optionals (stdenv.hostPlatform.system != "aarch64-darwin") [ gdb ];
 

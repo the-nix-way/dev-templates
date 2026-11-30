@@ -6,7 +6,7 @@
 
   # Flake outputs
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       # The systems supported for this flake
@@ -34,7 +34,7 @@
           default = pkgs.mkShellNoCC {
             # The Nix packages provided in the environment
             # Add any you need here
-            packages = with pkgs; [ self.formatter.${system} ];
+            packages = with pkgs; [ inputs.self.formatter.${system} ];
 
             # Set any environment variables for your dev shell
             env = { };

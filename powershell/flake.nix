@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -40,7 +40,7 @@
               # end
               powershell-editor-services
 
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
           };
         }

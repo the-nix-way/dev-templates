@@ -10,7 +10,7 @@
   };
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -62,7 +62,7 @@
               cargo-edit
               cargo-watch
               rust-analyzer
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
 
             env = {

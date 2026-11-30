@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -48,7 +48,7 @@
               packages =
                 (with pkgs; [
                   dhall
-                  self.formatter.${system}
+                  inputs.self.formatter.${system}
                 ])
                 ++ dhallTools;
             };

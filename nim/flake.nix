@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -31,7 +31,7 @@
             packages = with pkgs; [
               nim
               nimble
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
           };
         }

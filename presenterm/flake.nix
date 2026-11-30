@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       supportedSystems = [
@@ -33,7 +33,7 @@
               mermaid-cli
               typst
               pandoc
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
           };
         }

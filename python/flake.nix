@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       inherit (inputs.nixpkgs) lib;
@@ -91,7 +91,7 @@
                 # or
                 # python.pkgs.ruff
               ])
-              ++ [ self.formatter.${system} ];
+              ++ [ inputs.self.formatter.${system} ];
           };
         }
       );

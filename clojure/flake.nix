@@ -4,7 +4,7 @@
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1"; # unstable Nixpkgs
 
   outputs =
-    { self, ... }@inputs:
+    inputs:
 
     let
       javaVersion = 25; # Change this value to update the whole stack
@@ -48,7 +48,7 @@
               boot
               clojure
               leiningen
-              self.formatter.${system}
+              inputs.self.formatter.${system}
             ];
           };
         }
