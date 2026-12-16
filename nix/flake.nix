@@ -33,7 +33,6 @@
               cachix
               lorri
               niv
-              nixfmt
               statix
               vulnix
               haskellPackages.dhall-nix

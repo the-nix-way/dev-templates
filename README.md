@@ -222,7 +222,6 @@ A dev template that's fully customizable.
 - [dhall-to-nix]
 - [lorri]
 - [niv]
-- [nixfmt]
 - [statix]
 - [vulnix]
 
@@ -421,7 +420,6 @@ A dev template that's fully customizable.
 [nimble]: https://github.com/nim-lang/nimble
 [niv]: https://github.com/nmattia/niv
 [nix]: https://nixos.org
-[nixfmt]: https://github.com/serokell/nixfmt
 [nix-direnv]: https://github.com/nix-community/nix-direnv
 [node]: https://nodejs.org
 [node2nix]: https://github.com/svanderburg/node2nix
